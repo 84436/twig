@@ -118,7 +118,7 @@ class ShareParseTest {
 
     @Test
     fun osuBeatmaps() {
-        val map = "Beatmap"
+        val map = "osu! beatmap"
         assertEquals(map, look("https://osu.ppy.sh/beatmapsets/1234#osu/5678"))
         assertEquals(map, look("https://osu.ppy.sh/beatmapsets/1234"))
         assertEquals(map, look("https://osu.ppy.sh/beatmaps/5678"))
@@ -137,6 +137,26 @@ class ShareParseTest {
         assertEquals(plain("not a url"), look("not a url"))
         assertEquals(yt("video"), look("youtube.com/watch?v=abc")) // typed without https://
         assertEquals(plain("example.com"), look("Example.com/aurora"))
+    }
+
+    @Test
+    fun twitterHandlesOrJustTwitter() {
+        assertEquals("@jack", look("https://twitter.com/jack/status/20"))
+        assertEquals("@jack", look("https://x.com/jack"))
+        assertEquals("@Some_One", look("https://mobile.twitter.com/Some_One/media"))
+        assertEquals("Twitter", look("https://x.com/home"))
+        assertEquals("Twitter", look("https://twitter.com/"))
+        assertEquals("Twitter", look("https://x.com/i/bookmarks"))
+        assertEquals("Twitter", look("https://twitter.com/hashtag/kotlin"))
+        assertEquals("Twitter", look("https://x.com/this_name_is_way_too_long"))
+    }
+
+    @Test
+    fun steamSaysSteam() {
+        assertEquals("Steam", look("https://store.steampowered.com/app/620/Portal_2/"))
+        assertEquals("Steam", look("https://store.steampowered.com/"))
+        assertEquals("Steam", look("https://steamcommunity.com/app/620"))
+        assertEquals(plain("steamcommunity.com"), look("https://steamcommunity.com/id/someone"))
     }
 
     @Test

@@ -31,7 +31,9 @@ object Favicons {
         "youtu.be" to R.raw.favicon_youtube,
         "github.com" to R.raw.favicon_github,
         "twitter.com" to R.raw.favicon_twitter,
+        "mobile.twitter.com" to R.raw.favicon_twitter,
         "x.com" to R.raw.favicon_twitter,
+        "mobile.x.com" to R.raw.favicon_twitter,
         "osu.ppy.sh" to R.raw.favicon_osu,
     )
     private const val SIZE = 64
@@ -63,6 +65,19 @@ object Favicons {
         if (host in pngs || !asked.add(host)) return
         Store.appScope.launch {
             val png = withContext(Dispatchers.IO) { find(host)?.also { db.put(host, it) } } ?: return@launch
+            pngs = pngs + (host to png)
+        }
+    }
+
+    /**
+     * Fetches [host]'s icon again, even if it's known ("use page title & refresh favicon"). Keeps the
+     * old one when the site has none or can't be reached. Twig's own icons (the bird!) stay. Main thread.
+     */
+    fun refresh(host: String) {
+        if (host in seeds) return
+        asked += host
+        Store.appScope.launch {
+            val png = withContext(Dispatchers.IO) { find(host)?.takeIf { it.isNotEmpty() }?.also { db.put(host, it) } } ?: return@launch
             pngs = pngs + (host to png)
         }
     }
@@ -137,7 +152,7 @@ object Favicons {
     }
 
     /** Bump the version when [seeds] change: the cache starts over with them. */
-    private class IconDb(private val ctx: Context) : SQLiteOpenHelper(ctx, "icons.db", null, 2) {
+    private class IconDb(private val ctx: Context) : SQLiteOpenHelper(ctx, "icons.db", null, 3) {
         override fun onCreate(db: SQLiteDatabase) {
             db.execSQL("CREATE TABLE icons (host TEXT PRIMARY KEY, png BLOB NOT NULL)")
             for ((host, res) in seeds) db.insert("icons", null, row(host, ctx.resources.openRawResource(res).use { it.readBytes() }))

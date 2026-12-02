@@ -13,6 +13,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.text.TextRange
 import app.twig.share.LinkInfo
+import app.twig.share.Sites
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -571,9 +572,13 @@ object Store {
         get() = meta["shareTarget"]?.toLongOrNull()?.let { node(it) }?.takeIf { canHold(it, emptyList()) }
         set(v) = setMeta("shareTarget", v?.id?.toString().orEmpty())
 
+    /** A shared item comes in at the top of [dest]. A link's site icon comes along, and its page title when it has no text. */
     fun addShared(dest: Node, text: String, url: String?): Node {
         val n = create(if (canHold(dest, emptyList())) dest else root, 0, text, url)
-        if (url != null && (text.isBlank() || text == url)) fetchTitleLater(n, url)
+        if (url != null) {
+            Sites.host(url)?.let(Favicons::request)
+            if (text.isBlank() || text == url) fetchTitleLater(n, url)
+        }
         return n
     }
 
@@ -594,10 +599,11 @@ object Store {
         focusReq = FocusReq(n.id, n.text.text.length)
     }
 
-    /** The keyboard bar's "use page title": replaces [n]'s text once the title is in. */
+    /** The keyboard bar's "use page title & refresh favicon": replaces [n]'s text once the title is in, and gets the site's icon again. */
     fun useTitle(n: Node) {
         val url = n.url?.let { LinkInfo.normalize(it) } ?: return
         if (n.id in fetching) return
+        Sites.host(url)?.let(Favicons::refresh)
         fetching = fetching + n.id
         appScope.launch {
             val title = withContext(Dispatchers.IO) { fetchTitle(url) }

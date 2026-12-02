@@ -74,7 +74,7 @@ class FaviconsTest {
 
     @Test
     fun theFourSitesComeWithTwig() {
-        for (host in listOf("youtube.com", "m.youtube.com", "youtu.be", "github.com", "twitter.com", "x.com", "osu.ppy.sh")) {
+        for (host in listOf("youtube.com", "m.youtube.com", "youtu.be", "github.com", "twitter.com", "mobile.twitter.com", "x.com", "mobile.x.com", "osu.ppy.sh")) {
             assertEquals(host, 64, decode(host).width)
             Favicons.request(host)
         }
@@ -120,6 +120,36 @@ class FaviconsTest {
         assertEquals(Color.BLUE, decode("example.com").getPixel(32, 32)) // kept in icons.db
         Favicons.request("example.com")
         assertTrue(asked.isEmpty())
+    }
+
+    @Test
+    fun aSharedLinkBringsItsIcon() {
+        web = mapOf("https://shared.example/favicon.ico" to png(32, Color.GREEN), "https://titled.example/favicon.ico" to png(32, Color.GREEN))
+        Store.fetchTitle = { null }
+        Store.addShared(Store.root, "", "https://shared.example/a")
+        Store.addShared(Store.root, "Has a title already", "https://titled.example/b")
+        waitFor { "shared.example" in Favicons.pngs && "titled.example" in Favicons.pngs }
+        assertEquals(Color.GREEN, decode("titled.example").getPixel(16, 16))
+    }
+
+    @Test
+    fun refreshFetchesAgainButKeepsWhatItHas() {
+        web = mapOf("https://example.com/favicon.ico" to png(32, Color.RED))
+        Favicons.request("example.com")
+        waitFor { "example.com" in Favicons.pngs }
+        web = mapOf("https://example.com/favicon.ico" to png(32, Color.BLUE))
+        Favicons.refresh("example.com")
+        waitFor { Favicons.pngs["example.com"]?.let { BitmapFactory.decodeByteArray(it, 0, it.size).getPixel(16, 16) } == Color.BLUE }
+        assertEquals(Color.BLUE, decode("example.com").getPixel(16, 16))
+        web = emptyMap() // the site lost its icon: keep the one we have
+        asked.clear()
+        Favicons.refresh("example.com")
+        waitFor { asked.size >= 2 }
+        assertEquals(Color.BLUE, decode("example.com").getPixel(16, 16))
+        asked.clear()
+        Favicons.refresh("twitter.com") // Twig's own icons stay, the bird stays
+        assertTrue(asked.isEmpty())
+        assertTrue(bird("twitter.com") && bird("mobile.x.com"))
     }
 
     @Test

@@ -9,7 +9,7 @@ import android.net.Uri
  * ([app.twig.data.Favicons], by [host]).
  */
 object Sites {
-    private val rules: List<(Uri, String) -> String?> = listOf(::youtube, ::github, ::osu)
+    private val rules: List<(Uri, String) -> String?> = listOf(::youtube, ::github, ::osu, ::twitter, ::steam)
 
     /** A web link's host, lower case and without "www."; null for mailto: and the like. */
     fun host(url: String): String? = host(Uri.parse(LinkInfo.normalize(url)))
@@ -45,8 +45,26 @@ object Sites {
     private fun osu(u: Uri, host: String): String? {
         val seg = u.pathSegments
         val map = host == "osu.ppy.sh" && seg.size >= 2 && seg[0] in setOf("beatmapsets", "beatmaps", "b", "s") && seg[1].all(Char::isDigit)
-        return if (map) "Beatmap" else null
+        return if (map) "osu! beatmap" else null
     }
+
+    private val twitterHosts = setOf("twitter.com", "x.com", "mobile.twitter.com", "mobile.x.com")
+    private val handle = Regex("[A-Za-z0-9_]{1,15}")
+    private val notHandles = setOf(
+        "about", "account", "communities", "compose", "download", "explore", "hashtag", "home", "i", "intent",
+        "jobs", "login", "logout", "messages", "notifications", "privacy", "search", "settings", "share", "signup", "tos",
+    )
+
+    /** Twitter (and X): the @handle a link is about, or just "Twitter". */
+    private fun twitter(u: Uri, host: String): String? {
+        if (host !in twitterHosts) return null
+        val first = u.pathSegments.firstOrNull()
+        return if (first != null && handle.matches(first) && first.lowercase() !in notHandles) "@$first" else "Twitter"
+    }
+
+    /** Steam: the store, and a game's community hub. */
+    private fun steam(u: Uri, host: String): String? =
+        "Steam".takeIf { host == "store.steampowered.com" || (host == "steamcommunity.com" && u.pathSegments.firstOrNull() == "app") }
 
     private val repoPath = Regex("""/([A-Za-z0-9-]+)/([A-Za-z0-9_.-]+)/?""")
     private val notOwners = setOf(

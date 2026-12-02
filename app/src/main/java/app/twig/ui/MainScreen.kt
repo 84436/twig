@@ -368,7 +368,7 @@ private fun EditToolbar(node: Node, onMove: (List<Node>) -> Unit, onStep: (Int) 
                 if (urlOpen) Store.closeUrl(node) else Store.urlFor = node.id
             }
             // two taps, so a stray one can't wipe the text
-            Tool(Ic.Title, "Use page title", enabled = node.url != null && node.id !in Store.fetching, on = armed) {
+            Tool(Ic.Title, "Use page title & refresh favicon", enabled = node.url != null && node.id !in Store.fetching, on = armed) {
                 if (armed) Store.useTitle(node)
                 armed = !armed
             }

@@ -20,8 +20,8 @@ android {
         applicationId = "app.twig"
         minSdk = 26
         targetSdk = 37
-        versionCode = 25
-        versionName = "twenty five"
+        versionCode = 26
+        versionName = "twenty six"
     }
 
     signingConfigs {

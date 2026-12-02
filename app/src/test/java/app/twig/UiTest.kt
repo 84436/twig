@@ -34,6 +34,8 @@ import androidx.core.graphics.Insets
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.twig.data.Node
+import androidx.compose.ui.test.onAllNodesWithTag
+import app.twig.data.Favicons
 import app.twig.data.Store
 import app.twig.data.TextFormat
 import app.twig.share.ShareActivity
@@ -561,9 +563,9 @@ class UiTest {
     fun longPressNamesTheButton() {
         openBucket()
         click("text-${lights.id}")
-        rule.onNodeWithTag("tool-Use page title").performTouchInput { longClick() }
+        rule.onNodeWithTag("tool-Use page title & refresh favicon").performTouchInput { longClick() }
         rule.waitForIdle()
-        rule.onNodeWithText("Use page title").assertExists() // the tooltip, not the icon's description
+        rule.onNodeWithText("Use page title & refresh favicon").assertExists() // the tooltip, not the icon's description
         rule.shot("21-tooltip")
         assertTrue(Store.fetching.isEmpty()) // a long-press only names it
         rule.onNodeWithTag("more").performTouchInput { longClick() }
@@ -749,10 +751,12 @@ class UiTest {
             }
         }
         click("text-${n.id}")
-        click("tool-Use page title")
+        rule.onNodeWithTag("favicon-example.com", useUnmergedTree = true).assertDoesNotExist() // offline when it first showed
+        Favicons.get = { url, _ -> if (url == "https://example.com/favicon.ico") png(32, android.graphics.Color.BLUE) else null }
+        click("tool-Use page title & refresh favicon")
         rule.onNodeWithText("Replace text?").assertExists()
         assertTrue(Store.fetching.isEmpty()) // one tap does nothing yet
-        click("tool-Use page title")
+        click("tool-Use page title & refresh favicon")
         rule.onNodeWithTag("fetching-${n.id}").assertExists()
         rule.shot("16-fetching")
         gate.countDown()
@@ -765,6 +769,12 @@ class UiTest {
         rule.waitForIdle()
         assertEquals("Aurora forecast", n.plain)
         rule.onNodeWithTag("fetching-${n.id}").assertDoesNotExist()
+        rule.waitUntil(5000) { rule.onAllNodesWithTag("favicon-example.com", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    private fun png(size: Int, color: Int): ByteArray {
+        val b = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888).apply { eraseColor(color) }
+        return java.io.ByteArrayOutputStream().also { b.compress(Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()
     }
 
     @Test
@@ -777,11 +787,15 @@ class UiTest {
             Store.create(bucket, 4, "Twig releases", "https://github.com/84436/twig/releases")
             Store.create(bucket, 5, "A map", "https://osu.ppy.sh/beatmapsets/1234#osu/5678")
             Store.create(bucket, 6, "A post", "https://www.example.com/post")
+            Store.create(bucket, 7, "A tweet", "https://x.com/jack/status/20")
+            Store.create(bucket, 8, "Timeline", "https://twitter.com/home")
+            Store.create(bucket, 9, "A game", "https://store.steampowered.com/app/620/Portal_2/")
         }
         openBucket()
-        for (t in listOf("YouTube video", "YouTube channel", "YouTube playlist", "84436/twig", "github.com", "Beatmap", "example.com")) {
-            rule.onNodeWithText(t).assertExists()
+        for (t in listOf("YouTube video", "YouTube channel", "YouTube playlist", "84436/twig", "github.com", "osu! beatmap", "example.com", "@jack", "Twitter", "Steam")) {
+            rule.onNodeWithText(t).performScrollTo().assertExists()
         }
+        rule.onNodeWithTag("favicon-x.com", useUnmergedTree = true).assertExists() // the bird
         rule.shot("17-links")
     }
 

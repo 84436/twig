@@ -17,10 +17,10 @@ is a list, and lists hold plain bullets (two levels). Kotlin + Jetpack Compose, 
 - Sync (`data/Gist.kt`): that same Markdown in a secret gist, `twig.md`, via a fine-grained token
   with Gists read and write (Settings). Runs on open/close, after edits and every 15 minutes in the
   background; when both sides changed, this phone wins and Undo takes the gist's copy.
-- Site-specific link looks (GitHub repos, YouTube videos/channels/playlists, osu! beatmaps): add a rule in `share/Sites.kt`.
+- Site-specific link looks (GitHub repos, YouTube videos/channels/playlists, osu! beatmaps, Twitter handles, Steam): add a rule in `share/Sites.kt`.
 - Link icons (`data/Favicons.kt`): each site's own, a small PNG per host in `icons.db`, a cache apart from the
   notes. YouTube, GitHub, Twitter (the blue bird, x.com too) and osu! ship in `res/raw`; any other site is asked once (home-screen icon
-  first, then `/favicon.ico`).
+  first, then `/favicon.ico`): when a link is shared to Twig or first shows, and again with "use page title & refresh favicon".
 - Settings (swipes, text size, font, share target, read-only, sync token) live in the `meta` table.
 
 Layout: `data/` (Node, Store, Db, TextFormat, Markup, Gist, Favicons), `share/` (share sheet, link parsing, site rules),
