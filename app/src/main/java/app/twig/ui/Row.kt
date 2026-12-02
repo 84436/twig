@@ -2,6 +2,10 @@
 
 package app.twig.ui
 
+import app.twig.data.Favicons
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.foundation.Image
+import android.graphics.BitmapFactory
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.spring
@@ -99,7 +103,6 @@ import app.twig.data.Markup
 import app.twig.data.SwipeAction
 import app.twig.data.Node
 import app.twig.data.Store
-import app.twig.share.Glyph
 import app.twig.share.Sites
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -564,21 +567,20 @@ private fun UrlField(node: Node) {
     }
 }
 
-/** Icon and short text for a URL: "YouTube video", "84436/twig", "Beatmap", or the host. */
+/** The site's icon and a short text for a URL: "YouTube video", "84436/twig", "Beatmap", or the host. */
 @Composable
 fun LinkLabel(url: String, modifier: Modifier = Modifier) {
     val cs = MaterialTheme.colorScheme
-    val look = remember(url) { Sites.look(url) }
-    val icon = when (look.glyph) {
-        Glyph.YouTube -> Ic.YouTube
-        Glyph.GitHub -> Ic.GitHub
-        Glyph.Cookie -> Ic.Cookie
-        Glyph.Link -> Ic.Link
-    }
+    val text = remember(url) { Sites.look(url) }
+    val host = remember(url) { Sites.host(url) }
+    if (host != null) LaunchedEffect(host) { Favicons.request(host) }
+    val png = host?.let { Favicons.pngs[it] }
+    val icon = remember(png) { png?.let { BitmapFactory.decodeByteArray(it, 0, it.size)?.asImageBitmap() } }
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
-        Icon(icon, null, Modifier.size(15.dp), tint = cs.primary)
+        if (icon != null) Image(icon, null, Modifier.size(16.dp).clip(RoundedCornerShape(3.dp)).testTag("favicon-$host"))
+        else Icon(Ic.Link, null, Modifier.size(16.dp), tint = cs.primary)
         Spacer(Modifier.width(5.dp))
-        Text(look.text, style = MaterialTheme.typography.labelMedium, color = cs.primary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(text, style = MaterialTheme.typography.labelMedium, color = cs.primary, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 

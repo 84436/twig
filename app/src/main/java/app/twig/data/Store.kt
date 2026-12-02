@@ -127,9 +127,11 @@ object Store {
         fetchTitle = LinkInfo::fetchTitle
         flushScheduled = false
         Gist.reset(ctx)
+        Favicons.init(ctx)
         thread(name = "twig-load", priority = Thread.MAX_PRIORITY) {
             try {
                 load()
+                runCatching { Favicons.load() } // a broken icon cache mustn't keep the notes from opening
             } catch (t: Throwable) {
                 loadError = t
             } finally {
@@ -375,15 +377,24 @@ object Store {
         return true
     }
 
-    /** Puts [page]'s bullets in A-Z (or Z-A) order of their text, for good. Undoable. */
-    fun sort(page: Node, descending: Boolean) {
+    /**
+     * Puts [page]'s bullets in A-Z (or Z-A) order of their text, for good. With [linksFirst], bullets
+     * with a URL come first, in order of their URL (without "https://" and "www.", so by site), then
+     * the rest by text. Undoable.
+     */
+    fun sort(page: Node, descending: Boolean, linksFirst: Boolean = false) {
         val before = page.children.toList()
         val collator = Collator.getInstance()
-        val sorted = before.sortedWith { a, b -> collator.compare(label(a), label(b)) * if (descending) -1 else 1 }
+        fun link(n: Node) = n.url?.takeIf { linksFirst && it.isNotBlank() }?.trim()?.substringAfter("://")?.removePrefix("www.")
+        val sorted = before.sortedWith(
+            compareBy<Node> { link(it) == null }
+                .then { a, b -> collator.compare(link(a) ?: label(a), link(b) ?: label(b)) * if (descending) -1 else 1 }
+        )
         if (sorted == before) return
         setOrder(page, sorted)
         keepInView = sorted.first().id // start at the top
-        notice = Notice(if (descending) "Sorted Z–A" else "Sorted A–Z") {
+        val how = if (descending) "Z–A" else "A–Z"
+        notice = Notice(if (linksFirst) "Sorted links first, $how" else "Sorted $how") {
             setOrder(page, before.filter { it.parent === page && isAlive(it) } + page.children.filter { it !in before })
         }
     }

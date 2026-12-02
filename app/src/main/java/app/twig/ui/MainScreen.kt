@@ -191,7 +191,7 @@ fun MainScreen() {
                             focusManager.clearFocus()
                             Store.selection = emptySet()
                         },
-                        onSort = { Store.sort(zoom, it) },
+                        onSort = { descending, linksFirst -> Store.sort(zoom, descending, linksFirst) },
                         onCopyAll = { Actions.copy(ctx, TextFormat.export(Store.root)) },
                         onPasteAll = { importing = TextFormat.parse(Actions.clipboardText(ctx)) },
                         onExport = { exportFile.launch("twig-${LocalDate.now()}.md") },
@@ -310,7 +310,7 @@ private fun SearchView(onClose: () -> Unit, onOpen: (Node) -> Unit) {
 @Composable
 private fun MoreMenu(
     onSelect: () -> Unit,
-    onSort: (descending: Boolean) -> Unit,
+    onSort: (descending: Boolean, linksFirst: Boolean) -> Unit,
     onCopyAll: () -> Unit,
     onPasteAll: () -> Unit,
     onExport: () -> Unit,
@@ -329,8 +329,10 @@ private fun MoreMenu(
             val edit = !Store.readOnly
             if (edit) {
                 MenuItem("Select", Ic.CheckCircle, item(onSelect))
-                MenuItem("Sort A–Z", Ic.Sort, item { onSort(false) })
-                MenuItem("Sort Z–A", Ic.Sort, item { onSort(true) })
+                MenuItem("Sort A–Z", Ic.Sort, item { onSort(false, false) })
+                MenuItem("Sort Z–A", Ic.Sort, item { onSort(true, false) })
+                MenuItem("Sort links first, A–Z", Ic.Sort, item { onSort(false, true) })
+                MenuItem("Sort links first, Z–A", Ic.Sort, item { onSort(true, true) })
                 HorizontalDivider()
             }
             MenuItem("Copy all as text", Ic.Copy, item(onCopyAll))

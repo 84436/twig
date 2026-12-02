@@ -18,7 +18,10 @@ is a list, and lists hold plain bullets (two levels). Kotlin + Jetpack Compose, 
   with Gists read and write (Settings). Runs on open/close, after edits and every 15 minutes in the
   background; when both sides changed, this phone wins and Undo takes the gist's copy.
 - Site-specific link looks (GitHub repos, YouTube videos/channels/playlists, osu! beatmaps): add a rule in `share/Sites.kt`.
+- Link icons (`data/Favicons.kt`): each site's own, a small PNG per host in `icons.db`, a cache apart from the
+  notes. YouTube, GitHub, Twitter/X and osu! ship in `res/raw`; any other site is asked once (home-screen icon
+  first, then `/favicon.ico`).
 - Settings (swipes, text size, font, share target, read-only, sync token) live in the `meta` table.
 
-Layout: `data/` (Node, Store, Db, TextFormat, Markup, Gist), `share/` (share sheet, link parsing, site rules),
+Layout: `data/` (Node, Store, Db, TextFormat, Markup, Gist, Favicons), `share/` (share sheet, link parsing, site rules),
 `ui/` (main screen + keyboard bar + settings, page, rows + gestures, drag to reorder, search, picker).

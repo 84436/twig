@@ -30,7 +30,9 @@ import java.lang.reflect.Proxy
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [37], qualifiers = "w400dp-h860dp-xxhdpi")
 class KeyboardTest {
-    @get:Rule val rule = createAndroidComposeRule<MainActivity>()
+    @get:Rule(order = 0) val offline = Offline()
+
+    @get:Rule(order = 1) val rule = createAndroidComposeRule<MainActivity>()
 
     private val calls = mutableListOf<String>()
 

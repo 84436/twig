@@ -1,9 +1,7 @@
 package app.twig
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import app.twig.share.Glyph
 import app.twig.share.LinkInfo
-import app.twig.share.LinkLook
 import app.twig.share.SharePayload
 import app.twig.share.Sites
 import org.junit.Assert.assertEquals
@@ -79,8 +77,8 @@ class ShareParseTest {
     }
 
     private fun look(url: String) = Sites.look(url)
-    private fun plain(text: String) = LinkLook(Glyph.Link, text)
-    private fun yt(what: String) = LinkLook(Glyph.YouTube, "YouTube $what")
+    private fun plain(text: String) = text
+    private fun yt(what: String) = "YouTube $what"
 
     @Test
     fun youtube() {
@@ -104,7 +102,7 @@ class ShareParseTest {
 
     @Test
     fun githubExactRepoOnly() {
-        val repo = LinkLook(Glyph.GitHub, "84436/twig")
+        val repo = "84436/twig"
         assertEquals(repo, look("https://github.com/84436/twig"))
         assertEquals(repo, look("https://github.com/84436/twig/"))
         assertEquals(repo, look("https://www.github.com/84436/twig"))
@@ -120,7 +118,7 @@ class ShareParseTest {
 
     @Test
     fun osuBeatmaps() {
-        val map = LinkLook(Glyph.Cookie, "Beatmap")
+        val map = "Beatmap"
         assertEquals(map, look("https://osu.ppy.sh/beatmapsets/1234#osu/5678"))
         assertEquals(map, look("https://osu.ppy.sh/beatmapsets/1234"))
         assertEquals(map, look("https://osu.ppy.sh/beatmaps/5678"))
@@ -139,5 +137,14 @@ class ShareParseTest {
         assertEquals(plain("not a url"), look("not a url"))
         assertEquals(yt("video"), look("youtube.com/watch?v=abc")) // typed without https://
         assertEquals(plain("example.com"), look("Example.com/aurora"))
+    }
+
+    @Test
+    fun hostsForIcons() {
+        assertEquals("youtube.com", Sites.host("https://www.YouTube.com/watch?v=abc"))
+        assertEquals("youtu.be", Sites.host("https://youtu.be/abc"))
+        assertEquals("example.com", Sites.host("example.com/x")) // typed without https://
+        assertNull(Sites.host("mailto:a@b.c"))
+        assertNull(Sites.host("not a url"))
     }
 }

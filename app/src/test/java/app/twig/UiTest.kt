@@ -96,7 +96,10 @@ private fun byText(t: String): Node = Store.allNodes().first { it.plain == t }
 @Config(sdk = [37], qualifiers = "w400dp-h860dp-xxhdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class UiTest {
-    @get:Rule
+    @get:Rule(order = 0)
+    val offline = Offline()
+
+    @get:Rule(order = 1)
     val rule = createAndroidComposeRule<MainActivity>()
 
     private val ctx get() = ApplicationProvider.getApplicationContext<Context>()
@@ -581,6 +584,22 @@ class UiTest {
     }
 
     @Test
+    fun linksShowTheirSitesIcon() {
+        rule.runOnIdle {
+            lights.url = "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
+            pasta.url = "https://example.com/pasta"
+        }
+        openBucket()
+        rule.onNodeWithTag("favicon-youtube.com", useUnmergedTree = true).assertExists() // comes with Twig
+        rule.onNodeWithTag("favicon-example.com", useUnmergedTree = true).assertDoesNotExist() // offline: the plain link icon
+        rule.shot("17-favicons")
+        menu("Sort links first, Z–A")
+        assertEquals(listOf(lights, pasta), bucket.children.take(2))
+        menu("Sort links first, A–Z")
+        assertEquals(listOf(pasta, lights), bucket.children.take(2))
+    }
+
+    @Test
     fun readOnlyMode() {
         click("readOnly")
         assertTrue(Store.readOnly)
@@ -810,7 +829,10 @@ class UiTest {
 @Config(sdk = [37], qualifiers = "w400dp-h860dp-night-xxhdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class DarkUiTest {
-    @get:Rule
+    @get:Rule(order = 0)
+    val offline = Offline()
+
+    @get:Rule(order = 1)
     val rule = createAndroidComposeRule<MainActivity>()
 
     @Test
@@ -825,7 +847,10 @@ class DarkUiTest {
 @Config(sdk = [37], qualifiers = "w400dp-h860dp-xxhdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class ShareUiTest {
-    @get:Rule
+    @get:Rule(order = 0)
+    val offline = Offline()
+
+    @get:Rule(order = 1)
     val rule = createEmptyComposeRule()
 
     private fun share(text: String, subject: String?) =

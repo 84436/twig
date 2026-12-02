@@ -131,6 +131,21 @@ class StoreTest {
     }
 
     @Test
+    fun sortLinksFirst() {
+        val (plum, apple, yt, gh, bare) = mk("plum", "apple", "a video", "a repo", "")
+        yt.url = "https://www.youtube.com/watch?v=x"
+        gh.url = "https://github.com/84436/twig"
+        bare.url = "http://example.com"
+        Store.sort(root, descending = false, linksFirst = true)
+        assertEquals(listOf(bare, gh, yt, apple, plum), root.children.toList()) // by site, without https:// and www.
+        assertEquals("Sorted links first, A–Z", Store.notice!!.message)
+        Store.sort(root, descending = true, linksFirst = true)
+        assertEquals(listOf(yt, gh, bare, plum, apple), root.children.toList())
+        Store.notice!!.undo()
+        assertEquals(listOf(bare, gh, yt, apple, plum), root.children.toList())
+    }
+
+    @Test
     fun reorderAndReload() {
         val (a, b, c) = mk("a", "b", "c")
         assertTrue(Store.reorder(a, 2))
