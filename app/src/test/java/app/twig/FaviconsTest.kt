@@ -48,6 +48,14 @@ class FaviconsTest {
 
     private fun decode(host: String) = Favicons.pngs.getValue(host).let { BitmapFactory.decodeByteArray(it, 0, it.size) }
 
+    /** Mostly Twitter blue, not the X's black and white. */
+    private fun bird(host: String): Boolean {
+        val b = decode(host)
+        val blue = (0 until b.width * b.height).map { b.getPixel(it % b.width, it / b.width) }
+            .count { Color.alpha(it) > 200 && Color.blue(it) > 200 && Color.red(it) < 100 }
+        return blue > b.width * b.height / 8
+    }
+
     /** Lets a fetch finish: it runs on a background thread and lands on the main thread. */
     private fun waitFor(done: () -> Boolean) {
         val end = System.currentTimeMillis() + 5000
@@ -71,6 +79,22 @@ class FaviconsTest {
             Favicons.request(host)
         }
         assertTrue(asked.isEmpty()) // nothing to fetch
+        assertTrue(bird("twitter.com") && bird("x.com"))
+    }
+
+    @Test
+    fun newBundledIconsReplaceAnOldCache() {
+        // icons.db from twenty four: version 1, with the X for Twitter and a fetched site
+        val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()
+        ctx.deleteDatabase("icons.db")
+        android.database.sqlite.SQLiteDatabase.openOrCreateDatabase(ctx.getDatabasePath("icons.db"), null).use { old ->
+            old.execSQL("CREATE TABLE icons (host TEXT PRIMARY KEY, png BLOB NOT NULL)")
+            old.execSQL("INSERT INTO icons VALUES ('twitter.com', ?), ('fetched.example', ?)", arrayOf(png(64, Color.BLACK), png(64, Color.RED)))
+            old.version = 1
+        }
+        restart()
+        assertTrue(bird("twitter.com"))
+        assertFalse("fetched.example" in Favicons.pngs) // fetched again when it shows
     }
 
     @Test

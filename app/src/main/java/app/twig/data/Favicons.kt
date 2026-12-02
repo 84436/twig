@@ -21,8 +21,8 @@ import java.net.URL
 /**
  * Each site's own icon for its links, by host (lower case, no "www."), as a small PNG. They live in
  * icons.db, a file of their own: it's a cache that can always be fetched again, so a change to it
- * never touches the notes. YouTube, GitHub, Twitter/X and osu! come with the app; any other host is
- * fetched once, the first time one of its links shows.
+ * never touches the notes. YouTube, GitHub, Twitter (the blue bird, for x.com too) and osu! come with
+ * the app; any other host is fetched once, the first time one of its links shows.
  */
 object Favicons {
     private val seeds = mapOf(
@@ -30,8 +30,8 @@ object Favicons {
         "m.youtube.com" to R.raw.favicon_youtube,
         "youtu.be" to R.raw.favicon_youtube,
         "github.com" to R.raw.favicon_github,
-        "twitter.com" to R.raw.favicon_x,
-        "x.com" to R.raw.favicon_x,
+        "twitter.com" to R.raw.favicon_twitter,
+        "x.com" to R.raw.favicon_twitter,
         "osu.ppy.sh" to R.raw.favicon_osu,
     )
     private const val SIZE = 64
@@ -136,7 +136,8 @@ object Favicons {
         }
     }
 
-    private class IconDb(private val ctx: Context) : SQLiteOpenHelper(ctx, "icons.db", null, 1) {
+    /** Bump the version when [seeds] change: the cache starts over with them. */
+    private class IconDb(private val ctx: Context) : SQLiteOpenHelper(ctx, "icons.db", null, 2) {
         override fun onCreate(db: SQLiteDatabase) {
             db.execSQL("CREATE TABLE icons (host TEXT PRIMARY KEY, png BLOB NOT NULL)")
             for ((host, res) in seeds) db.insert("icons", null, row(host, ctx.resources.openRawResource(res).use { it.readBytes() }))

@@ -19,7 +19,7 @@ is a list, and lists hold plain bullets (two levels). Kotlin + Jetpack Compose, 
   background; when both sides changed, this phone wins and Undo takes the gist's copy.
 - Site-specific link looks (GitHub repos, YouTube videos/channels/playlists, osu! beatmaps): add a rule in `share/Sites.kt`.
 - Link icons (`data/Favicons.kt`): each site's own, a small PNG per host in `icons.db`, a cache apart from the
-  notes. YouTube, GitHub, Twitter/X and osu! ship in `res/raw`; any other site is asked once (home-screen icon
+  notes. YouTube, GitHub, Twitter (the blue bird, x.com too) and osu! ship in `res/raw`; any other site is asked once (home-screen icon
   first, then `/favicon.ico`).
 - Settings (swipes, text size, font, share target, read-only, sync token) live in the `meta` table.
 
